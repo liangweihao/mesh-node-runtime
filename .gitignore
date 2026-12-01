@@ -1,0 +1,18 @@
+bin/
+dist/
+data/
+*.db
+*.exe
+*.log
+.idea/
+.vscode/
+.DS_Store
+
+# media lives on E:\Resource\music (junction); ignore tracked blobs if any slip in
+music/**
+!music/
+*.mp3
+*.flac
+*.wav
+*.ogg
+*.m4a
