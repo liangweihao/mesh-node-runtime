@@ -8,11 +8,16 @@ data/
 .vscode/
 .DS_Store
 
-# media lives on E:\Resource\music (junction); ignore tracked blobs if any slip in
-music/**
-!music/
+# media lives on E:\Resource\music (junction); do not commit audio
+music/
 *.mp3
 *.flac
 *.wav
 *.ogg
 *.m4a
+*.aac
+*.opus
+
+# local Go caches
+.gocache/
+.tmp/
