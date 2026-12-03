@@ -105,9 +105,14 @@ func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteJSON(w, http.StatusMethodNotAllowed, model.ErrorBody{Error: "method_not_allowed"})
 		return
 	}
+	advertise := s.Cfg.AdvertiseHost
+	if advertise == "" {
+		advertise = s.Cfg.HostName
+	}
 	httpx.WriteJSON(w, http.StatusOK, model.HealthResponse{
 		OK: true, Service: "mesh-node-runtime", APIVersion: config.APIVersion,
 		Role: string(s.Cfg.Role), NodeID: s.Cfg.NodeID, Port: s.Port,
+		HostName: s.Cfg.HostName, DisplayName: s.Cfg.DisplayName, AdvertiseHost: advertise,
 	})
 }
 

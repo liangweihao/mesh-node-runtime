@@ -33,16 +33,26 @@ start.bat
 ```powershell
 cd d:\code\mesh-node-runtime
 .\start.ps1
+.\start.ps1 -Background
 ```
 
 脚本会自动：
 
 1. 把 Go 加进 PATH（若已安装）  
 2. 设置 `GOPROXY=https://goproxy.cn,direct`（未设置时）  
-3. 用 Tailscale MagicDNS/IP 填 `MESH_NODE_ADVERTISE_HOST`  
+3. 读取 **HostName**（本机名）+ Tailscale MagicDNS/IP，显示名形如 `home-server@DESKTOP-xxx`  
 4. 结束旧的 `mesh-node`；若 9700 被占则尝试 9701–9704（只强杀自己的进程）  
 5. 源码有变更才重新 `go build`  
-6. 前台启动（加 `-Background` 可后台）
+6. 启动后把 host 信息同步到 GitHub Gist：**有差异才更新**（`scripts/sync-host-gist.ps1`）  
+
+统一 Gist（hub + mesh-node）：  
+https://gist.github.com/liangweihao/9c451f5315e8ad3df19b38e0c143be63  
+
+- 顶层 `service` / `primary` / `endpoints`：兼容原 LHub 读取方式  
+- `services.hub` / `services.mesh_node`：两端服务详情  
+
+本地缓存：`data/host-gist.id`。跳过同步：`.\start.ps1 -SkipGist`。  
+Hub 可用环境变量：`LHUB_PORT`（默认 8765）、`LHUB_TOKEN`（默认 `lhub`）。
 
 常用参数：
 

@@ -7,6 +7,8 @@ data/
 .idea/
 .vscode/
 .DS_Store
+# local gist id cache lives under data/
+host-gist.id
 
 # media lives on E:\Resource\music (junction); do not commit audio
 music/

@@ -61,12 +61,15 @@ type EchoResponse struct {
 }
 
 type HealthResponse struct {
-	OK         bool   `json:"ok"`
-	Service    string `json:"service"`
-	APIVersion int    `json:"apiVersion"`
-	Role       string `json:"role"`
-	NodeID     string `json:"nodeId"`
-	Port       int    `json:"port"`
+	OK            bool   `json:"ok"`
+	Service       string `json:"service"`
+	APIVersion    int    `json:"apiVersion"`
+	Role          string `json:"role"`
+	NodeID        string `json:"nodeId"`
+	HostName      string `json:"hostName,omitempty"`
+	DisplayName   string `json:"displayName,omitempty"`
+	AdvertiseHost string `json:"advertiseHost,omitempty"`
+	Port          int    `json:"port"`
 }
 
 type ErrorBody struct {

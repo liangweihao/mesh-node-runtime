@@ -26,6 +26,7 @@ type Config struct {
 	Role                Role
 	NodeID              string
 	DisplayName         string
+	HostName            string
 	BindHost            string
 	Port                int
 	DataDir             string
@@ -61,9 +62,20 @@ func Parse() (*Config, error) {
 	if id == "" {
 		id = defaultNodeID()
 	}
+	hostName := strings.TrimSpace(envOr("MESH_NODE_HOST_NAME", ""))
+	if hostName == "" {
+		if h, err := os.Hostname(); err == nil {
+			hostName = h
+		}
+	}
 	display := strings.TrimSpace(*name)
 	if display == "" {
 		display = id
+	}
+	// Ensure display carries host name when still the generic default.
+	if strings.EqualFold(display, "home-server") && hostName != "" &&
+		!strings.Contains(strings.ToLower(display), strings.ToLower(hostName)) {
+		display = fmt.Sprintf("%s@%s", display, hostName)
 	}
 
 	resDir := strings.TrimSpace(*resourceDir)
@@ -76,6 +88,7 @@ func Parse() (*Config, error) {
 		Role:                r,
 		NodeID:              id,
 		DisplayName:         display,
+		HostName:            hostName,
 		BindHost:            *bind,
 		Port:                *port,
 		DataDir:             *dataDir,

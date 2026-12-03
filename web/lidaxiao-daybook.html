@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>李大霄日课 · 七步判断台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0e1412;
+      --paper: #f4efe4;
+      --paper-2: #ebe4d4;
+      --ink: #14201c;
+      --muted: #5c6b63;
+      --line: rgba(20, 32, 28, 0.12);
+      --ok: #1f7a4c;
+      --warn: #9a5b12;
+      --accent: #0f6b5c;
+      --chip: #d9efe6;
+      --shadow: 0 18px 50px rgba(0,0,0,.35);
+      --radius: 18px;
+      --font: "IBM Plex Sans", system-ui, sans-serif;
+      --serif: "IBM Plex Serif", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse 50% 40% at 10% 0%, rgba(15,107,92,.35), transparent 55%),
+        radial-gradient(ellipse 40% 35% at 90% 10%, rgba(154,91,18,.2), transparent 50%),
+        var(--bg);
+      min-height: 100vh;
+    }
+    .wrap {
+      width: min(1100px, 100%);
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+    }
+    .hero {
+      color: #e8f2ec;
+      margin-bottom: 22px;
+    }
+    .hero h1 {
+      font-family: var(--serif);
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      margin: 0 0 8px;
+      letter-spacing: .02em;
+    }
+    .hero p { margin: 0; color: #a8bdb2; max-width: 52rem; line-height: 1.55; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .badge {
+      font-size: 12px; padding: 6px 10px; border-radius: 999px;
+      background: rgba(217,239,230,.12); color: #d9efe6; border: 1px solid rgba(217,239,230,.2);
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .rail, .panel {
+      background: var(--paper);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .rail { padding: 14px; position: sticky; top: 14px; }
+    .rail h2 { font-size: 13px; margin: 4px 8px 12px; color: var(--muted); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+    .step-btn {
+      width: 100%; text-align: left; border: 0; background: transparent;
+      padding: 10px 12px; border-radius: 12px; cursor: pointer; font: inherit; color: var(--ink);
+      display: grid; grid-template-columns: 28px 1fr; gap: 8px; align-items: start;
+    }
+    .step-btn:hover { background: rgba(15,107,92,.08); }
+    .step-btn.active { background: var(--chip); }
+    .step-btn.done .num { background: var(--ok); color: #fff; }
+    .num {
+      width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center;
+      background: var(--paper-2); font-size: 12px; font-weight: 700;
+    }
+    .step-btn small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .panel { padding: 22px 22px 28px; min-height: 520px; }
+    .panel h3 { font-family: var(--serif); font-size: 1.45rem; margin: 0 0 6px; }
+    .lead { color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
+    .card {
+      background: #fffdf8; border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px 16px; margin-bottom: 12px;
+    }
+    .card h4 { margin: 0 0 8px; font-size: 14px; }
+    .card ol, .card ul { margin: 0; padding-left: 1.2rem; color: var(--ink); }
+    .card li { margin: 4px 0; line-height: 1.45; }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+      font: inherit; background: #fff; color: var(--ink);
+    }
+    textarea { min-height: 72px; resize: vertical; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    button.primary, button.ghost, button.danger {
+      border: 0; border-radius: 12px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer;
+    }
+    button.primary { background: var(--accent); color: #f4fffb; }
+    button.ghost { background: var(--paper-2); color: var(--ink); }
+    button.danger { background: #f3d6d0; color: #7a2e22; }
+    .hint { font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: 8px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+      background: var(--chip); color: var(--accent); font-size: 12px; font-weight: 700;
+    }
+    .score-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .score-row button {
+      width: 44px; height: 40px; border-radius: 10px; border: 1px solid var(--line);
+      background: #fff; cursor: pointer; font-weight: 700;
+    }
+    .score-row button.on { background: var(--accent); color: #fff; border-color: transparent; }
+    .memo {
+      white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; background: #1a2420; color: #d7ebe1; padding: 14px; border-radius: 12px;
+      max-height: 280px; overflow: auto;
+    }
+    .footer-note { margin-top: 18px; color: #90a59a; font-size: 12px; }
+    .hidden { display: none !important; }
+    .dim-row { display: grid; grid-template-columns: 120px 70px 1fr; gap: 8px; align-items: center; margin: 8px 0; }
+    @media (max-width: 640px) { .dim-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <h1>李大霄日课 · 七步判断台</h1>
+      <p>可视化练习：用证据判断大势冷热与风险预算。不荐股、不报买卖点位。数据只存在本机浏览器。</p>
+      <div class="badge-row">
+        <span class="badge">mesh-node · /lidaxiao-daybook.html</span>
+        <span class="badge">方法：li-daxiao-market-phase-grind</span>
+        <span class="badge">研究学习 · 非投资建议</span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="rail">
+        <h2>七步</h2>
+        <div id="rail"></div>
+        <div class="row" style="margin-top:16px">
+          <button class="ghost" type="button" id="btnExport">导出备忘录</button>
+          <button class="danger" type="button" id="btnReset">清空本地</button>
+        </div>
+      </aside>
+
+      <main class="panel">
+        <div id="view"></div>
+        <div class="row">
+          <button class="ghost" type="button" id="btnPrev">上一步</button>
+          <button class="primary" type="button" id="btnNext">下一步</button>
+          <span class="pill" id="saveState">已自动保存</span>
+        </div>
+        <p class="footer-note">完成标准：诚实填证据；缺数据就写「缺」并打 0。正式定稿请另喊「磨合市场温度」。</p>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "lidaxiao-daybook-v1";
+    const STEPS = [
+      { id: 1, title: "立规矩", blurb: "只判大势，不荐股" },
+      { id: 2, title: "翻账本", blurb: "昨天结论还在吗" },
+      { id: 3, title: "估值", blurb: "抄宽基 PE/PB" },
+      { id: 4, title: "股债", blurb: "两个百分比再比" },
+      { id: 5, title: "其余六维", blurb: "限时轻扫，可全缺" },
+      { id: 6, title: "合成 M", blurb: "核心矛盾一句话" },
+      { id: 7, title: "收口", blurb: "失效条件 + 风险预算" },
+    ];
+
+    const defaultState = () => ({
+      step: 1,
+      done: {},
+      rulesOk: false,
+      ledger: { hasYesterday: "no", budget: "维持", fail1: "", fail2: "", note: "" },
+      valuation: { date: today(), app: "", isIndex: "yes", pe: "", pb: "", percentile: "none", pctValue: "", score: 0, evidence: "" },
+      bond: { earningsYield: "", bondYield: "", bondSource: "", score: 0, evidence: "" },
+      dims: {
+        earnCredit: { score: 0, evidence: "缺" },
+        liquidity: { score: 0, evidence: "缺" },
+        policy: { score: 0, evidence: "缺" },
+        supply: { score: 0, evidence: "缺" },
+        longMoney: { score: 0, evidence: "缺" },
+        sentiment: { score: 0, evidence: "缺" },
+      },
+      synth: { mMode: "neutral", mValue: "", contradiction: "" },
+      close: { fail1: "", fail2: "", budget: "维持", next: "stop" },
+    });
+
+    let state = load();
+
+    function today() {
+      const d = new Date();
+      return d.toISOString().slice(0, 10);
+    }
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        return Object.assign(defaultState(), JSON.parse(raw));
+      } catch { return defaultState(); }
+    }
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const el = document.getElementById("saveState");
+      if (el) el.textContent = "已保存 " + new Date().toLocaleTimeString();
+    }
+
+    function markDone(id) { state.done[id] = true; save(); }
+
+    function renderRail() {
+      const rail = document.getElementById("rail");
+      rail.innerHTML = STEPS.map(s => `
+        <button class="step-btn ${state.step===s.id?"active":""} ${state.done[s.id]?"done":""}" data-step="${s.id}" type="button">
+          <span class="num">${s.id}</span>
+          <span><strong>${s.title}</strong><small>${s.blurb}</small></span>
+        </button>
+      `).join("");
+      rail.querySelectorAll("[data-step]").forEach(btn => {
+        btn.addEventListener("click", () => { state.step = Number(btn.dataset.step); save(); paint(); });
+      });
+    }
+
+    function scoreButtons(name, current) {
+      return [-2,-1,0,1,2].map(v =>
+        `<button type="button" class="${Number(current)===v?"on":""}" data-score-name="${name}" data-score-val="${v}">${v}</button>`
+      ).join("");
+    }
+
+    function viewForStep() {
+      const v = state.valuation;
+      const b = state.bond;
+      switch (state.step) {
+        case 1:
+          return `
+            <h3>① 立规矩</h3>
+            <p class="lead">今天只练「怎么判断大势」，不荐股、不报点位。</p>
+            <div class="card">
+              <h4>请勾选确认</h4>
+              <label><input type="checkbox" id="rulesOk" ${state.rulesOk?"checked":""}/> 我今天只做大势判断，不要求买卖建议</label>
+              <label><input type="checkbox" id="rulesEvidence" ${state.rulesOk?"checked":""}/> 没有带日期的证据就写「缺」，不编造</label>
+            </div>
+            <div class="card">
+              <h4>今日范围（已写死）</h4>
+              <ul>
+                <li>只做：A股整体机会偏多还是风险偏大</li>
+                <li>不做：选股票、买卖点位、加仓清仓指令</li>
+              </ul>
+            </div>`;
+        case 2:
+          return `
+            <h3>② 翻账本</h3>
+            <p class="lead">先把昨天的结论摆桌上；第一次就写「没有」。</p>
+            <div class="grid2">
+              <div>
+                <label>昨天有备忘录吗？</label>
+                <select id="hasYesterday">
+                  <option value="no" ${state.ledger.hasYesterday==="no"?"selected":""}>没有（第一次）</option>
+                  <option value="yes" ${state.ledger.hasYesterday==="yes"?"selected":""}>有</option>
+                </select>
+              </div>
+              <div>
+                <label>昨天风险预算</label>
+                <select id="ledgerBudget">
+                  ${["提高","维持","降低"].map(x=>`<option ${state.ledger.budget===x?"selected":""}>${x}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <label>昨天失效条件 1</label>
+            <input id="fail1" value="${esc(state.ledger.fail1)}" placeholder="没有就留空" />
+            <label>昨天失效条件 2</label>
+            <input id="fail2" value="${esc(state.ledger.fail2)}" placeholder="没有就留空" />
+            <label>备注</label>
+            <textarea id="ledgerNote">${esc(state.ledger.note)}</textarea>
+            <p class="hint">小白：选「没有」也算完成本步。</p>`;
+        case 3:
+          return `
+            <h3>③ 估值 · 抄宽基贵不贵</h3>
+            <p class="lead">打开证券 App → 搜「沪深300」→ 进<strong>指数</strong>页 → 抄市盈率 PE / 市净率 PB。无历史分位就打 0。</p>
+            <div class="card">
+              <h4>手往哪点（通用）</h4>
+              <ol>
+                <li>搜索：沪深300</li>
+                <li>点带「指数」的结果（不要用个股/基金当主证据）</li>
+                <li>找「市盈率 / PE」「市净率 / PB」</li>
+                <li>找不到历史分位：勾「无」→ 分强制建议 0</li>
+              </ol>
+            </div>
+            <div class="grid2">
+              <div><label>日期</label><input id="vDate" value="${esc(v.date)}" /></div>
+              <div><label>App 名</label><input id="vApp" value="${esc(v.app)}" placeholder="东财 / 同花顺 / 腾讯…" /></div>
+            </div>
+            <label>确认打开的是沪深300指数？</label>
+            <select id="vIsIndex">
+              <option value="yes" ${v.isIndex==="yes"?"selected":""}>是</option>
+              <option value="no" ${v.isIndex==="no"?"selected":""}>否（请重搜）</option>
+            </select>
+            <div class="grid2">
+              <div><label>PE（市盈率）</label><input id="vPe" value="${esc(v.pe)}" placeholder="例如 13.7" /></div>
+              <div><label>PB（市净率）</label><input id="vPb" value="${esc(v.pb)}" placeholder="可空" /></div>
+            </div>
+            <label>历史分位</label>
+            <select id="vPercentile">
+              <option value="none" ${v.percentile==="none"?"selected":""}>无（小白默认）</option>
+              <option value="has" ${v.percentile==="has"?"selected":""}>有</option>
+            </select>
+            <label>分位数值（可选）</label>
+            <input id="vPctValue" value="${esc(v.pctValue)}" placeholder="例如 30%" />
+            <label>打分（-2…+2）</label>
+            <div class="score-row" id="vScore">${scoreButtons("valuation", v.score)}</div>
+            <label>证据一句</label>
+            <textarea id="vEvidence">${esc(v.evidence)}</textarea>
+            <p class="hint">规则：无分位时请打 0。点「同步建议分」可自动填。</p>
+            <div class="row"><button class="ghost" type="button" id="btnSuggestVal">同步建议分=0（无分位）</button></div>`;
+        case 4: {
+          const pe = parseFloat(state.valuation.pe);
+          const autoEy = Number.isFinite(pe) && pe !== 0 ? ((1 / pe) * 100).toFixed(2) : "";
+          return `
+            <h3>④ 股债 · 两个百分比</h3>
+            <p class="lead">盈利收益率 ≈ 1÷PE；再找中国十年期国债收益率%。缺一边打 0。</p>
+            <div class="card">
+              <h4>计算器</h4>
+              <p class="hint">当前估值 PE = <strong>${esc(state.valuation.pe || "未填")}</strong>
+              → 自动 1÷PE ≈ <strong>${autoEy || "—"}%</strong></p>
+              <button class="ghost" type="button" id="btnFillEy">填入自动盈利收益率</button>
+            </div>
+            <div class="grid2">
+              <div><label>盈利收益率 %</label><input id="bEy" value="${esc(b.earningsYield)}" /></div>
+              <div><label>十年国债收益率 %</label><input id="bBy" value="${esc(b.bondYield)}" placeholder="找不到就空着" /></div>
+            </div>
+            <label>国债来源</label>
+            <input id="bSource" value="${esc(b.bondSource)}" placeholder="网页/App 名" />
+            <label>打分</label>
+            <div class="score-row" id="bScore">${scoreButtons("bond", b.score)}</div>
+            <label>证据一句</label>
+            <textarea id="bEvidence">${esc(b.evidence)}</textarea>
+            <div class="row"><button class="ghost" type="button" id="btnSuggestBond">缺一边则建议分=0</button></div>`;
+        }
+        case 5:
+          return `
+            <h3>⑤ 其余六维轻扫</h3>
+            <p class="lead">每维限时约 1～2 分钟。没有公开证据就写「缺」并打 0。不要编。</p>
+            ${dimEditor("earnCredit", "盈利与信用")}
+            ${dimEditor("liquidity", "货币流动性")}
+            ${dimEditor("policy", "政策与制度")}
+            ${dimEditor("supply", "市场供求")}
+            ${dimEditor("longMoney", "长期资金")}
+            ${dimEditor("sentiment", "情绪与结构")}`;
+        case 6:
+          return `
+            <h3>⑥ 合成判断</h3>
+            <p class="lead">证据很少时，允许不报精确 M，直接「暂中性」。</p>
+            <label>M 模式</label>
+            <select id="mMode">
+              <option value="neutral" ${state.synth.mMode==="neutral"?"selected":""}>证据不足 · 暂中性</option>
+              <option value="calc" ${state.synth.mMode==="calc"?"selected":""}>我有粗算 M</option>
+            </select>
+            <label>粗算 M（可选）</label>
+            <input id="mValue" value="${esc(state.synth.mValue)}" placeholder="约 -100～+100" />
+            <div class="row"><button class="ghost" type="button" id="btnCalcM">用当前八维粗算 M</button></div>
+            <p class="hint" id="mHint"></p>
+            <label>核心矛盾（一句话，必填）</label>
+            <textarea id="contradiction" placeholder="例如：宽基有PE，但多数维缺证据，不能喊多空">${esc(state.synth.contradiction)}</textarea>`;
+        case 7:
+          return `
+            <h3>⑦ 收口</h3>
+            <p class="lead">只选风险预算倾向，不要写买入卖出。然后停。</p>
+            <label>失效条件 1（什么证据出现就改口）</label>
+            <input id="cFail1" value="${esc(state.close.fail1)}" />
+            <label>失效条件 2</label>
+            <input id="cFail2" value="${esc(state.close.fail2)}" />
+            <label>风险预算倾向（非下单）</label>
+            <select id="cBudget">
+              ${["提高","维持","降低"].map(x=>`<option ${state.close.budget===x?"selected":""}>${x}</option>`).join("")}
+            </select>
+            <label>下一步</label>
+            <select id="cNext">
+              <option value="stop" ${state.close.next==="stop"?"selected":""}>停（日课完成）</option>
+              <option value="grind" ${state.close.next==="grind"?"selected":""}>另去喊「磨合市场温度」定稿</option>
+            </select>
+            <div class="card" style="margin-top:14px">
+              <h4>今日备忘录预览</h4>
+              <div class="memo" id="memoBox"></div>
+            </div>`;
+        default: return "";
+      }
+    }
+
+    function dimEditor(key, label) {
+      const d = state.dims[key];
+      return `
+        <div class="card">
+          <div class="dim-row">
+            <strong>${label}</strong>
+            <div class="score-row">${scoreButtons("dim:"+key, d.score)}</div>
+            <input data-dim-ev="${key}" value="${esc(d.evidence)}" placeholder="证据或「缺」" />
+          </div>
+        </div>`;
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+    }
+
+    function bindScoreButtons(root) {
+      root.querySelectorAll("[data-score-name]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const name = btn.dataset.scoreName;
+          const val = Number(btn.dataset.scoreVal);
+          if (name === "valuation") state.valuation.score = val;
+          else if (name === "bond") state.bond.score = val;
+          else if (name.startsWith("dim:")) state.dims[name.slice(4)].score = val;
+          save(); paint();
+        });
+      });
+    }
+
+    function collectFields() {
+      const g = id => document.getElementById(id);
+      if (state.step === 1) {
+        const a = g("rulesOk")?.checked;
+        const b = g("rulesEvidence")?.checked;
+        state.rulesOk = !!(a && b);
+        if (state.rulesOk) markDone(1);
+      }
+      if (state.step === 2) {
+        state.ledger.hasYesterday = g("hasYesterday").value;
+        state.ledger.budget = g("ledgerBudget").value;
+        state.ledger.fail1 = g("fail1").value;
+        state.ledger.fail2 = g("fail2").value;
+        state.ledger.note = g("ledgerNote").value;
+        markDone(2);
+      }
+      if (state.step === 3) {
+        state.valuation.date = g("vDate").value;
+        state.valuation.app = g("vApp").value;
+        state.valuation.isIndex = g("vIsIndex").value;
+        state.valuation.pe = g("vPe").value;
+        state.valuation.pb = g("vPb").value;
+        state.valuation.percentile = g("vPercentile").value;
+        state.valuation.pctValue = g("vPctValue").value;
+        state.valuation.evidence = g("vEvidence").value;
+        if (state.valuation.pe || state.valuation.evidence) markDone(3);
+      }
+      if (state.step === 4) {
+        state.bond.earningsYield = g("bEy").value;
+        state.bond.bondYield = g("bBy").value;
+        state.bond.bondSource = g("bSource").value;
+        state.bond.evidence = g("bEvidence").value;
+        if (state.bond.earningsYield || state.bond.evidence) markDone(4);
+      }
+      if (state.step === 5) {
+        document.querySelectorAll("[data-dim-ev]").forEach(inp => {
+          state.dims[inp.dataset.dimEv].evidence = inp.value || "缺";
+        });
+        markDone(5);
+      }
+      if (state.step === 6) {
+        state.synth.mMode = g("mMode").value;
+        state.synth.mValue = g("mValue").value;
+        state.synth.contradiction = g("contradiction").value;
+        if (state.synth.contradiction.trim()) markDone(6);
+      }
+      if (state.step === 7) {
+        state.close.fail1 = g("cFail1").value;
+        state.close.fail2 = g("cFail2").value;
+        state.close.budget = g("cBudget").value;
+        state.close.next = g("cNext").value;
+        markDone(7);
+      }
+      save();
+    }
+
+    function weights() {
+      return {
+        valuation: 0.20, bond: 0.15,
+        earnCredit: 0.15, liquidity: 0.10, policy: 0.10,
+        supply: 0.10, longMoney: 0.10, sentiment: 0.10,
+      };
+    }
+    function calcM() {
+      const w = weights();
+      const sum =
+        w.valuation * Number(state.valuation.score) +
+        w.bond * Number(state.bond.score) +
+        w.earnCredit * Number(state.dims.earnCredit.score) +
+        w.liquidity * Number(state.dims.liquidity.score) +
+        w.policy * Number(state.dims.policy.score) +
+        w.supply * Number(state.dims.supply.score) +
+        w.longMoney * Number(state.dims.longMoney.score) +
+        w.sentiment * Number(state.dims.sentiment.score);
+      return Math.round(50 * sum);
+    }
+    function mStatus(m) {
+      if (m >= 50) return "低温/修复";
+      if (m >= 15) return "偏有利";
+      if (m > -15) return "中性/冲突";
+      if (m > -50) return "偏热";
+      return "过热/脆弱";
+    }
+
+    function buildMemo() {
+      const m = state.synth.mMode === "calc" ? (state.synth.mValue || String(calcM())) : "（证据不足 · 暂不报精确M）";
+      const st = state.synth.mMode === "calc" ? mStatus(Number(m) || calcM()) : "中性（低置信）";
+      return `市场日课备忘录
+日期：${state.valuation.date || today()}
+范围：A股大势 · 禁止荐股/点位
+App：${state.valuation.app || "—"}
+
+【规矩】已确认只做判断、证据须带日期
+【账本】昨天=${state.ledger.hasYesterday} · 昨预算=${state.ledger.budget}
+
+【估值】分=${state.valuation.score}
+PE=${state.valuation.pe || "缺"} PB=${state.valuation.pb || "缺"} 分位=${state.valuation.percentile}
+证据：${state.valuation.evidence || "—"}
+
+【股债】分=${state.bond.score}
+盈利收益率%=${state.bond.earningsYield || "缺"} 国债%=${state.bond.bondYield || "缺"}
+证据：${state.bond.evidence || "—"}
+
+【其余维】
+盈利信用 ${state.dims.earnCredit.score} | ${state.dims.earnCredit.evidence}
+货币 ${state.dims.liquidity.score} | ${state.dims.liquidity.evidence}
+政策 ${state.dims.policy.score} | ${state.dims.policy.evidence}
+供求 ${state.dims.supply.score} | ${state.dims.supply.evidence}
+长期资金 ${state.dims.longMoney.score} | ${state.dims.longMoney.evidence}
+情绪 ${state.dims.sentiment.score} | ${state.dims.sentiment.evidence}
+
+【合成】M=${m} · 状态=${st}
+核心矛盾：${state.synth.contradiction || "—"}
+
+【收口】
+失效条件1：${state.close.fail1 || state.ledger.fail1 || "—"}
+失效条件2：${state.close.fail2 || state.ledger.fail2 || "—"}
+风险预算倾向：${state.close.budget}（非下单）
+下一步：${state.close.next === "grind" ? "另喊磨合市场温度定稿" : "日课停止"}
+
+免责：研究学习，不构成投资建议。`;
+    }
+
+    function paint() {
+      renderRail();
+      const view = document.getElementById("view");
+      view.innerHTML = viewForStep();
+      bindScoreButtons(view);
+
+      if (state.step === 3) {
+        document.getElementById("btnSuggestVal")?.addEventListener("click", () => {
+          collectFields();
+          if (state.valuation.percentile === "none") state.valuation.score = 0;
+          if (!state.valuation.evidence) {
+            state.valuation.evidence = `沪深300 PE=${state.valuation.pe || "缺"} PB=${state.valuation.pb || "缺"}；无历史分位 → 中性0`;
+          }
+          save(); paint();
+        });
+      }
+      if (state.step === 4) {
+        document.getElementById("btnFillEy")?.addEventListener("click", () => {
+          collectFields();
+          const pe = parseFloat(state.valuation.pe);
+          if (Number.isFinite(pe) && pe !== 0) {
+            state.bond.earningsYield = ((1 / pe) * 100).toFixed(2);
+            save(); paint();
+          } else alert("请先在第③步填写有效 PE");
+        });
+        document.getElementById("btnSuggestBond")?.addEventListener("click", () => {
+          collectFields();
+          if (!state.bond.earningsYield || !state.bond.bondYield) {
+            state.bond.score = 0;
+            state.bond.evidence = state.bond.evidence || `盈利收益率=${state.bond.earningsYield || "缺"}；国债收益率=${state.bond.bondYield || "缺"} → 分0`;
+          }
+          save(); paint();
+        });
+      }
+      if (state.step === 6) {
+        document.getElementById("btnCalcM")?.addEventListener("click", () => {
+          collectFields();
+          const m = calcM();
+          state.synth.mMode = "calc";
+          state.synth.mValue = String(m);
+          save(); paint();
+          const hint = document.getElementById("mHint");
+          if (hint) hint.textContent = `粗算 M=${m}（${mStatus(m)}）。权重来自 skill 八维表，可自校准。`;
+        });
+      }
+      if (state.step === 7) {
+        const box = document.getElementById("memoBox");
+        if (box) box.textContent = buildMemo();
+      }
+    }
+
+    document.getElementById("btnPrev").addEventListener("click", () => {
+      collectFields();
+      state.step = Math.max(1, state.step - 1);
+      save(); paint();
+    });
+    document.getElementById("btnNext").addEventListener("click", () => {
+      collectFields();
+      if (state.step === 1 && !state.rulesOk) {
+        alert("请先勾选两条规矩确认");
+        return;
+      }
+      if (state.step === 6 && !state.synth.contradiction.trim()) {
+        alert("请先写一句核心矛盾");
+        return;
+      }
+      state.step = Math.min(7, state.step + 1);
+      save(); paint();
+    });
+    document.getElementById("btnExport").addEventListener("click", async () => {
+      collectFields();
+      const text = buildMemo();
+      try {
+        await navigator.clipboard.writeText(text);
+        alert("备忘录已复制到剪贴板");
+      } catch {
+        prompt("复制以下内容", text);
+      }
+    });
+    document.getElementById("btnReset").addEventListener("click", () => {
+      if (confirm("清空本机日课数据？")) {
+        state = defaultState();
+        save(); paint();
+      }
+    });
+
+    // autosave on input
+    document.getElementById("view").addEventListener("change", () => collectFields());
+    document.getElementById("view").addEventListener("input", () => {
+      // light autosave without full repaint
+      try { collectFields(); } catch {}
+    });
+
+    paint();
+  </script>
+</body>
+</html>

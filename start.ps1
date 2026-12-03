@@ -1,7 +1,7 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-  One-click start mesh-node (env / Tailscale advertise / port / build)
+  One-click start mesh-node (env / Tailscale advertise / port / build / host gist)
 #>
 [CmdletBinding()]
 param(
@@ -13,7 +13,8 @@ param(
     [string]$Registry = '',
     [string]$AdvertiseHost = '',
     [switch]$NoBuild,
-    [switch]$Background
+    [switch]$Background,
+    [switch]$SkipGist
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,47 +48,60 @@ if (-not $env:GOPROXY) {
     $env:GOPROXY = 'https://goproxy.cn,direct'
 }
 
-function Get-TailscaleAdvertiseHost {
+function Get-HostIdentity {
+    $info = [ordered]@{
+        HostName      = $env:COMPUTERNAME
+        TailscaleDns  = ''
+        TailscaleIp   = ''
+        AdvertiseHost = ''
+    }
     $ts = $null
     $tsPath = Join-Path $env:ProgramFiles 'Tailscale\tailscale.exe'
     if (Test-Path $tsPath) { $ts = $tsPath }
     elseif (Get-Command tailscale -ErrorAction SilentlyContinue) {
         $ts = (Get-Command tailscale).Source
     }
-    if (-not $ts) { return $null }
-
-    $ip = (& $ts ip -4 2>$null | Select-Object -First 1)
-    if ($ip) { $ip = "$ip".Trim() }
-
-    $magic = $null
-    $dnsOut = & $ts status --json 2>$null
-    if ($dnsOut) {
+    if ($ts) {
         try {
-            $j = $dnsOut | ConvertFrom-Json
-            if ($j.Self.DNSName) {
-                $magic = ($j.Self.DNSName).TrimEnd('.')
+            $j = & $ts status --json 2>$null | ConvertFrom-Json
+            if ($j.Self.HostName) { $info.HostName = "$($j.Self.HostName)" }
+            if ($j.Self.DNSName) { $info.TailscaleDns = ("$($j.Self.DNSName)").TrimEnd('.') }
+            if ($j.Self.TailscaleIPs -and $j.Self.TailscaleIPs.Count -gt 0) {
+                $info.TailscaleIp = "$($j.Self.TailscaleIPs[0])"
             }
         } catch {}
+        if (-not $info.TailscaleIp) {
+            $ip = (& $ts ip -4 2>$null | Select-Object -First 1)
+            if ($ip) { $info.TailscaleIp = "$ip".Trim() }
+        }
     }
-    if ($magic) { return $magic }
-    if ($ip) { return $ip }
-    return $null
+    if ($info.TailscaleDns) { $info.AdvertiseHost = $info.TailscaleDns }
+    elseif ($info.TailscaleIp) { $info.AdvertiseHost = $info.TailscaleIp }
+    else { $info.AdvertiseHost = $info.HostName }
+    return [pscustomobject]$info
 }
 
+$hostInfo = Get-HostIdentity
+$HostName = $hostInfo.HostName
 if (-not $AdvertiseHost) {
     if ($env:MESH_NODE_ADVERTISE_HOST) {
         $AdvertiseHost = $env:MESH_NODE_ADVERTISE_HOST
     } else {
-        $AdvertiseHost = Get-TailscaleAdvertiseHost
-        if ($AdvertiseHost) {
-            Write-Step "Tailscale advertise = $AdvertiseHost"
-        } else {
-            $AdvertiseHost = $env:COMPUTERNAME
-            Write-Step "No Tailscale CLI, advertise = $AdvertiseHost"
-        }
+        $AdvertiseHost = $hostInfo.AdvertiseHost
     }
 }
 $env:MESH_NODE_ADVERTISE_HOST = $AdvertiseHost
+$env:MESH_NODE_HOST_NAME = $HostName
+
+# Supplement display name with host name
+if ($Name -eq 'home-server' -or [string]::IsNullOrWhiteSpace($Name)) {
+    $Name = "home-server@$HostName"
+}
+Write-Step "HostName = $HostName"
+Write-Step "AdvertiseHost = $AdvertiseHost"
+if ($hostInfo.TailscaleDns) { Write-Step "TailscaleDns = $($hostInfo.TailscaleDns)" }
+if ($hostInfo.TailscaleIp) { Write-Step "TailscaleIp = $($hostInfo.TailscaleIp)" }
+Write-Step "DisplayName = $Name"
 
 Get-Process -Name 'mesh-node' -ErrorAction SilentlyContinue | ForEach-Object {
     Write-Step "Stopping old process PID=$($_.Id)"
@@ -183,16 +197,39 @@ if ($Registry) { $argList += @('--registry', $Registry) }
 Write-Step "Starting: $exe $($argList -join ' ')"
 Write-Host "  health: http://127.0.0.1:$chosenPort/health"
 Write-Host "  remote: http://${AdvertiseHost}:$chosenPort/health"
+Write-Host "  host:   $HostName"
+
+function Sync-HostGistSafe {
+    if ($SkipGist) {
+        Write-Step "Skip gist sync (-SkipGist)"
+        return
+    }
+    try {
+        & (Join-Path $Root 'scripts\sync-host-gist.ps1') `
+            -Port $chosenPort `
+            -AdvertiseHost $AdvertiseHost `
+            -DisplayName $Name `
+            -HostName $HostName `
+            -TailscaleDns $hostInfo.TailscaleDns `
+            -TailscaleIp $hostInfo.TailscaleIp `
+            -DataDir (Join-Path $Root 'data')
+    } catch {
+        Write-Warning "gist sync failed: $_"
+    }
+}
 
 if ($Background) {
     Start-Process -FilePath $exe -ArgumentList $argList -WorkingDirectory $Root -WindowStyle Hidden
     Start-Sleep -Seconds 1
     try {
         $h = Invoke-RestMethod -Uri "http://127.0.0.1:$chosenPort/health" -TimeoutSec 3
-        Write-Step "Ready ok=$($h.ok) nodeId=$($h.nodeId) port=$($h.port)"
+        Write-Step "Ready ok=$($h.ok) nodeId=$($h.nodeId) hostName=$($h.hostName) port=$($h.port)"
     } catch {
         Write-Warning "Process started but health check failed: $_"
     }
+    Sync-HostGistSafe
 } else {
+    # sync first snapshot then run foreground
+    Sync-HostGistSafe
     & $exe @argList
 }
