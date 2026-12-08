@@ -56,15 +56,6 @@ func main() {
 		defer store.Close()
 	}
 
-	var plugins []plugin.Plugin
-	if needsWorker {
-		plugins = append(plugins,
-			&plugin.EchoPlugin{NodeID: id.NodeID},
-			&plugin.RelayTCPPlaceholder{},
-			&plugin.RealtimeWSPlaceholder{},
-		)
-	}
-	host := plugin.NewHost(plugins...)
 	webDir := resolveSibling("web")
 	musicDir := cfg.MusicDir
 	if musicDir == "" {
@@ -74,6 +65,25 @@ func main() {
 		fmt.Fprintf(os.Stderr, "music dir: %v\n", err)
 		os.Exit(1)
 	}
+	ssrScriptsDir := filepath.Join(cfg.ResourceDir, "ssr-scripts")
+	if cfg.ResourceDir == "" {
+		ssrScriptsDir = resolveSibling("ssr-scripts")
+	}
+	if err := os.MkdirAll(ssrScriptsDir, 0o755); err != nil {
+		fmt.Fprintf(os.Stderr, "ssr-scripts dir: %v\n", err)
+		os.Exit(1)
+	}
+
+	var plugins []plugin.Plugin
+	if needsWorker {
+		plugins = append(plugins,
+			&plugin.EchoPlugin{NodeID: id.NodeID},
+			&plugin.SsrScriptsPlugin{NodeID: id.NodeID, ScriptsDir: ssrScriptsDir},
+			&plugin.RelayTCPPlaceholder{},
+			&plugin.RealtimeWSPlaceholder{},
+		)
+	}
+	host := plugin.NewHost(plugins...)
 	srv := gateway.New(cfg, host, store, port, webDir, musicDir)
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -112,10 +122,11 @@ func main() {
   resourceDir = %s
   webDir      = %s
   musicDir    = %s
+  ssrScripts  = %s
   listen UI   = %s/
   portFamily  = %d+
 `, cfg.Role, id.NodeID, id.DisplayName, id.HostHint,
-		httpSrv.Addr, gatewayBaseURL, cfg.DataDir, cfg.ResourceDir, webDir, musicDir, gatewayBaseURL, config.DefaultPort)
+		httpSrv.Addr, gatewayBaseURL, cfg.DataDir, cfg.ResourceDir, webDir, musicDir, ssrScriptsDir, gatewayBaseURL, config.DefaultPort)
 
 	go func() {
 		ch := make(chan os.Signal, 1)
@@ -195,6 +206,12 @@ Env:
 First capability:
   GET  /v1/api/echo?message=hi
   POST /v1/api/echo  {"message":"hi"}
+
+SSR scripts:
+  POST /v1/ssr/scripts/publish
+  GET  /v1/ssr/scripts
+  GET  /v1/ssr/scripts/{id}/download?version=
+  GET  /v1/ssr/scripts/{id}/releases
 
 Control:
   GET  /health

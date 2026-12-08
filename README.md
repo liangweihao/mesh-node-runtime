@@ -11,6 +11,7 @@ Tailscale 网格上的 **电脑节点服务器**（**Go**）：薄控制面 + �
 | 路径 | 用途 |
 |------|------|
 | `E:\Resource\music\` | 音频曲库（`/media/` · `/api/tracks`） |
+| `E:\Resource\ssr-scripts\` | ScreenSoundRec 已发布剧本 |
 | 项目内 `music\` | **Junction** → `E:\Resource\music` |
 
 手动重建联接：
@@ -76,6 +77,13 @@ bin\mesh-node.exe --role both --bind 0.0.0.0 --port 9700 --name home-server
 | GET | `/health` | 存活 |
 | GET | `/v1/capabilities` | 能力广告 |
 | GET/POST | `/v1/api/echo` | 首刀 echo |
+| POST | `/v1/ssr/scripts/publish` | 发布剧本（JSON：id/name/notes/tags/version/source） |
+| GET | `/v1/ssr/scripts` | 已发布列表（每项含 latestVersion） |
+| GET | `/v1/ssr/scripts/{id}` | 单剧 meta |
+| GET | `/v1/ssr/scripts/{id}/download` | 下载源码（`?version=` 可选，默认最新） |
+| GET | `/v1/ssr/scripts/{id}/releases` | 发布记录 |
+| DELETE | `/v1/ssr/scripts/{id}` | 删除整剧（含全部版本） |
+| DELETE | `/v1/ssr/scripts/{id}/releases/{ver}` | 删除单个版本 |
 | GET | `/v1/nodes` | 节点目录 |
 | POST | `/v1/heartbeat` | 心跳 |
 | DELETE | `/v1/nodes/{id}` | 退役 |
