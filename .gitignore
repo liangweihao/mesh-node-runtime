@@ -23,3 +23,7 @@ music/
 # local Go caches
 .gocache/
 .tmp/
+
+# Tailscale installers (large; fetch via scripts/fetch-tailscale.ps1)
+third_party/tailscale/packages/*
+!third_party/tailscale/packages/.gitkeep

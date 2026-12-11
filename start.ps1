@@ -14,7 +14,8 @@ param(
     [string]$AdvertiseHost = '',
     [switch]$NoBuild,
     [switch]$Background,
-    [switch]$SkipGist
+    [switch]$SkipGist,
+    [switch]$SkipTailscaleCheck
 )
 
 $ErrorActionPreference = 'Stop'
@@ -48,20 +49,28 @@ if (-not $env:GOPROXY) {
     $env:GOPROXY = 'https://goproxy.cn,direct'
 }
 
+function Get-TailscaleCli {
+    $tsPath = Join-Path $env:ProgramFiles 'Tailscale\tailscale.exe'
+    if (Test-Path $tsPath) { return $tsPath }
+    $cmd = Get-Command tailscale -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    return $null
+}
+
 function Get-HostIdentity {
     $info = [ordered]@{
         HostName      = $env:COMPUTERNAME
         TailscaleDns  = ''
         TailscaleIp   = ''
         AdvertiseHost = ''
+        CliPath       = ''
+        Installed     = $false
+        LoggedIn      = $false
     }
-    $ts = $null
-    $tsPath = Join-Path $env:ProgramFiles 'Tailscale\tailscale.exe'
-    if (Test-Path $tsPath) { $ts = $tsPath }
-    elseif (Get-Command tailscale -ErrorAction SilentlyContinue) {
-        $ts = (Get-Command tailscale).Source
-    }
+    $ts = Get-TailscaleCli
     if ($ts) {
+        $info.CliPath = $ts
+        $info.Installed = $true
         try {
             $j = & $ts status --json 2>$null | ConvertFrom-Json
             if ($j.Self.HostName) { $info.HostName = "$($j.Self.HostName)" }
@@ -69,10 +78,16 @@ function Get-HostIdentity {
             if ($j.Self.TailscaleIPs -and $j.Self.TailscaleIPs.Count -gt 0) {
                 $info.TailscaleIp = "$($j.Self.TailscaleIPs[0])"
             }
+            # BackendState: Running when logged in; NeedsLogin / Stopped / NoState otherwise
+            $state = "$($j.BackendState)"
+            if ($info.TailscaleIp -or $state -eq 'Running') { $info.LoggedIn = $true }
         } catch {}
         if (-not $info.TailscaleIp) {
             $ip = (& $ts ip -4 2>$null | Select-Object -First 1)
-            if ($ip) { $info.TailscaleIp = "$ip".Trim() }
+            if ($ip) {
+                $info.TailscaleIp = "$ip".Trim()
+                $info.LoggedIn = $true
+            }
         }
     }
     if ($info.TailscaleDns) { $info.AdvertiseHost = $info.TailscaleDns }
@@ -81,7 +96,96 @@ function Get-HostIdentity {
     return [pscustomobject]$info
 }
 
+function Test-CanPrompt {
+    try {
+        if ([Console]::IsInputRedirected) { return $false }
+        if ($env:CI -or $env:MESH_NODE_NONINTERACTIVE) { return $false }
+        return $true
+    } catch { return $false }
+}
+
+function Get-LocalTailscaleInstaller {
+    $pkgDir = Join-Path $Root 'third_party\tailscale\packages'
+    if (-not (Test-Path $pkgDir)) { return $null }
+    $msi = Get-ChildItem $pkgDir -Filter 'tailscale-setup-*-amd64.msi' -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($msi) { return $msi.FullName }
+    $exe = Get-ChildItem $pkgDir -Filter 'tailscale-setup-*.exe' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -notlike '*-full-*' } |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($exe) { return $exe.FullName }
+    return $null
+}
+
+function Assert-TailscaleReady {
+    param([pscustomobject]$Info)
+    if ($SkipTailscaleCheck) {
+        Write-Step 'Skip Tailscale check (-SkipTailscaleCheck)'
+        return
+    }
+
+    $vendorReadme = Join-Path $Root 'third_party\tailscale\README.md'
+    $fetchScript = Join-Path $Root 'scripts\fetch-tailscale.ps1'
+    $downloadPage = 'https://tailscale.com/download/windows'
+
+    if (-not $Info.Installed) {
+        Write-Host ''
+        Write-Host '[mesh-node] Tailscale 未安装。本服务远程地址依赖 Tailscale overlay。' -ForegroundColor Yellow
+        Write-Host "  说明: $vendorReadme"
+        Write-Host "  拉取安装包: powershell -File `"$fetchScript`""
+        Write-Host "  官网: $downloadPage"
+        $installer = Get-LocalTailscaleInstaller
+        if ($installer) {
+            Write-Host "  本地安装包: $installer" -ForegroundColor Cyan
+        } else {
+            Write-Host '  本地 packages/ 为空，请先 fetch-tailscale.ps1' -ForegroundColor DarkYellow
+        }
+
+        if (Test-CanPrompt) {
+            if ($installer) {
+                $ans = Read-Host '是否现在打开本地安装程序？ [Y/n]'
+                if ([string]::IsNullOrWhiteSpace($ans) -or $ans -match '^(y|yes)$') {
+                    Start-Process -FilePath $installer
+                    Write-Host '已打开安装程序。装完并登录 Tailscale 后请重新运行 start。' -ForegroundColor Cyan
+                    exit 2
+                }
+            } else {
+                $ans = Read-Host '是否打开官网下载页？ [Y/n]'
+                if ([string]::IsNullOrWhiteSpace($ans) -or $ans -match '^(y|yes)$') {
+                    Start-Process $downloadPage
+                }
+            }
+            $cont = Read-Host '未装 Tailscale 仍继续启动（仅本机/局域网）？ [y/N]'
+            if ($cont -notmatch '^(y|yes)$') {
+                Write-Host '已取消启动。' -ForegroundColor Yellow
+                exit 2
+            }
+        } else {
+            Write-Warning '非交互环境：未安装 Tailscale，继续启动（地址可能只有局域网/本机）'
+        }
+        return
+    }
+
+    if (-not $Info.LoggedIn -or -not $Info.TailscaleIp) {
+        Write-Host ''
+        Write-Host '[mesh-node] Tailscale 已安装，但未拿到 overlay IP（可能未登录或未连接）。' -ForegroundColor Yellow
+        Write-Host '  请打开 Tailscale 客户端登录同一 tailnet，再启动以便 Gist 写入正确地址。'
+        if ($Info.CliPath) { Write-Host "  CLI: $($Info.CliPath)" }
+        if (Test-CanPrompt) {
+            $cont = Read-Host '仍继续启动？ [Y/n]'
+            if ($cont -match '^(n|no)$') {
+                Write-Host '已取消启动。' -ForegroundColor Yellow
+                exit 2
+            }
+        } else {
+            Write-Warning '非交互环境：Tailscale 未就绪，继续启动'
+        }
+    }
+}
+
 $hostInfo = Get-HostIdentity
+Assert-TailscaleReady -Info $hostInfo
+
 $HostName = $hostInfo.HostName
 if (-not $AdvertiseHost) {
     if ($env:MESH_NODE_ADVERTISE_HOST) {
@@ -99,6 +203,7 @@ if ($Name -eq 'home-server' -or [string]::IsNullOrWhiteSpace($Name)) {
 }
 Write-Step "HostName = $HostName"
 Write-Step "AdvertiseHost = $AdvertiseHost"
+Write-Step ("Tailscale = installed={0} loggedIn={1}" -f $hostInfo.Installed, $hostInfo.LoggedIn)
 if ($hostInfo.TailscaleDns) { Write-Step "TailscaleDns = $($hostInfo.TailscaleDns)" }
 if ($hostInfo.TailscaleIp) { Write-Step "TailscaleIp = $($hostInfo.TailscaleIp)" }
 Write-Step "DisplayName = $Name"

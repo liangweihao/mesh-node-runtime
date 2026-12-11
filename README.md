@@ -41,10 +41,22 @@ cd d:\code\mesh-node-runtime
 
 1. 把 Go 加进 PATH（若已安装）  
 2. 设置 `GOPROXY=https://goproxy.cn,direct`（未设置时）  
-3. 读取 **HostName**（本机名）+ Tailscale MagicDNS/IP，显示名形如 `home-server@DESKTOP-xxx`  
-4. 结束旧的 `mesh-node`；若 9700 被占则尝试 9701–9704（只强杀自己的进程）  
-5. 源码有变更才重新 `go build`  
-6. 启动后把 host 信息同步到 GitHub Gist：**有差异才更新**（`scripts/sync-host-gist.ps1`）  
+3. **检测 Tailscale**：未安装 / 未登录会提示（可打开本机安装包或官网）；`-SkipTailscaleCheck` 跳过  
+4. 读取 **HostName**（本机名）+ Tailscale MagicDNS/IP，显示名形如 `home-server@DESKTOP-xxx`  
+5. 结束旧的 `mesh-node`；若 9700 被占则尝试 9701–9704（只强杀自己的进程）  
+6. 源码有变更才重新 `go build`  
+7. 启动后把 host 信息同步到 GitHub Gist：**有差异才更新**（`scripts/sync-host-gist.ps1`）  
+
+### Tailscale（强依赖）
+
+远程 overlay / MagicDNS / Gist 主地址依赖 Tailscale。安装包 **不进 Git**（Windows MSI ~165MB、Android APK ~103MB 超 GitHub 单文件上限），仓库内是清单 + 拉取脚本：
+
+```powershell
+.\scripts\fetch-tailscale.ps1          # Win + Mac + Android
+.\scripts\fetch-tailscale.ps1 -Platform windows
+```
+
+说明与平台安装方式：[`third_party/tailscale/README.md`](third_party/tailscale/README.md)
 
 统一 Gist（hub + mesh-node）：  
 https://gist.github.com/liangweihao/9c451f5315e8ad3df19b38e0c143be63  

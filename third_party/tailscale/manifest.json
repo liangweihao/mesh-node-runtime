@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "vendor": "Tailscale Inc.",
+  "track": "stable",
+  "base_url": "https://pkgs.tailscale.com/stable",
+  "catalog_url": "https://pkgs.tailscale.com/stable/?mode=json",
+  "download_page": "https://tailscale.com/download",
+  "terms": "https://tailscale.com/terms",
+  "note": "Installers are NOT committed to git (too large / ToS redistribution). Run scripts/fetch-tailscale.ps1 to populate packages/.",
+  "pinned_version": "1.106.4",
+  "packages": [
+    {
+      "id": "windows-amd64-msi",
+      "platform": "windows",
+      "arch": "amd64",
+      "role": "server-client",
+      "file": "tailscale-setup-1.106.4-amd64.msi",
+      "url": "https://pkgs.tailscale.com/stable/tailscale-setup-1.106.4-amd64.msi",
+      "latest_alias": "https://pkgs.tailscale.com/stable/tailscale-setup-latest-amd64.msi"
+    },
+    {
+      "id": "windows-setup-exe",
+      "platform": "windows",
+      "arch": "multi",
+      "role": "online-bootstrap",
+      "file": "tailscale-setup-1.106.4.exe",
+      "url": "https://pkgs.tailscale.com/stable/tailscale-setup-1.106.4.exe",
+      "latest_alias": "https://pkgs.tailscale.com/stable/tailscale-setup-latest.exe"
+    },
+    {
+      "id": "macos-pkg",
+      "platform": "macos",
+      "arch": "universal",
+      "role": "client",
+      "file": "Tailscale-1.106.4-macos.pkg",
+      "url": "https://pkgs.tailscale.com/stable/Tailscale-1.106.4-macos.pkg",
+      "latest_alias": "https://pkgs.tailscale.com/stable/Tailscale-latest-macos.pkg"
+    },
+    {
+      "id": "android-universal-apk",
+      "platform": "android",
+      "arch": "universal",
+      "role": "client",
+      "file": "tailscale-android-universal-1.106.4.apk",
+      "url": "https://pkgs.tailscale.com/stable/tailscale-android-universal-1.106.4.apk",
+      "latest_alias": "https://pkgs.tailscale.com/stable/tailscale-android-universal-latest.apk",
+      "note": "Prefer Google Play for auto-updates; APK is for sideload / offline."
+    }
+  ]
+}
